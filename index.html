@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>💰 Book of Money</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0a0a0a; --bg2:#111; --bg3:#1a1a1a;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#f0ede8; --muted:#6b6860;
+  --accent:#c8f060; --accent2:#f0e060; --danger:#ff6b6b;
+  --mono:'DM Mono',monospace; --serif:'Instrument Serif',serif; --sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:300;min-height:100vh;max-width:480px;margin:0 auto;overflow-x:hidden}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(10,10,10,0.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;background:none;border:none;color:var(--muted);font-family:var(--sans);font-size:10px;font-weight:400;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:color 0.2s}
+.nav-btn svg{width:20px;height:20px;stroke-width:1.5}
+.nav-btn.active{color:var(--accent)}
+.page{display:none;padding:0 0 100px;min-height:100vh}
+.page.active{display:block}
+.page-header{padding:52px 24px 24px;display:flex;align-items:flex-end;justify-content:space-between;position:relative}
+.page-title{font-family:var(--serif);font-size:32px;font-weight:400;line-height:1;letter-spacing:-0.01em}
+.page-title em{font-style:italic;color:var(--accent)}
+.page-sub{font-size:11px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 24px 24px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px}
+.stat-label{font-size:10px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-family:var(--mono);font-size:22px;font-weight:500}
+.stat-value.accent{color:var(--accent)}
+.stat-delta{font-size:11px;color:var(--muted);margin-top:4px}
+.section{padding:0 24px 24px}
+.section-label{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px}
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:10px;position:relative;height:200px}
+.cat-list{display:flex;flex-direction:column;gap:8px}
+.cat-row{display:flex;align-items:center;gap:12px}
+.cat-bar-wrap{flex:2;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.cat-bar{height:100%;border-radius:2px;transition:width 0.6s ease}
+.cat-amount{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:60px;text-align:right}
+.cat-name{flex:1;font-size:13px}
+.entry-list{display:flex;flex-direction:column;gap:6px}
+.entry{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;animation:fadeUp 0.3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.entry-cat-dot{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.entry-info{flex:1;min-width:0}
+.entry-name{font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.entry-amount{font-family:var(--mono);font-size:15px;font-weight:500}
+.log-wrap{padding:52px 24px 0}
+.amount-display{text-align:center;padding:32px 0 24px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.amount-label{font-size:11px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px}
+.amount-big{font-family:var(--mono);font-size:56px;font-weight:500;color:var(--accent);letter-spacing:-0.02em;min-height:67px;line-height:1}
+.amount-big.empty{color:var(--bg3)}
+.amount-cursor{display:inline-block;width:3px;height:52px;background:var(--accent);margin-left:4px;vertical-align:middle;animation:blink 1s infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.log-section-label{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px}
+.cat-btn{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all 0.15s;color:var(--text);font-family:var(--sans)}
+.cat-btn:active{transform:scale(0.95)}
+.cat-btn.selected{border-color:var(--accent);background:rgba(200,240,96,0.08)}
+.cat-btn-icon{font-size:20px}
+.cat-btn-label{font-size:10px;color:var(--muted);letter-spacing:0.04em;text-align:center;line-height:1.3}
+.cat-btn.selected .cat-btn-label{color:var(--accent)}
+.pay-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:24px;scrollbar-width:none}
+.pay-row::-webkit-scrollbar{display:none}
+.pay-btn{flex-shrink:0;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:8px 16px;font-size:12px;color:var(--muted);font-family:var(--sans);cursor:pointer;white-space:nowrap;transition:all 0.15s}
+.pay-btn.selected{border-color:var(--accent);color:var(--accent);background:rgba(200,240,96,0.08)}
+.note-input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text);font-family:var(--sans);font-size:14px;outline:none;margin-bottom:24px;transition:border-color 0.2s}
+.note-input::placeholder{color:var(--muted)}
+.note-input:focus{border-color:var(--border2)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.num-btn{background:var(--bg2);border:1px solid var(--border);border-radius:14px;height:60px;font-family:var(--mono);font-size:20px;font-weight:500;color:var(--text);cursor:pointer;transition:all 0.1s;display:flex;align-items:center;justify-content:center}
+.num-btn:active{background:var(--bg3);transform:scale(0.96)}
+.num-btn.del{font-size:18px;color:var(--muted)}
+.save-btn{width:100%;background:var(--accent);color:#0a0a0a;border:none;border-radius:16px;height:56px;font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:0.02em;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.save-btn:active{transform:scale(0.98);background:#b8e050}
+.save-btn:disabled{background:var(--bg3);color:var(--muted);cursor:not-allowed;transform:none}
+.config-wrap{padding:52px 24px 0}
+.config-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
+.config-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.config-desc{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+.config-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;margin-bottom:10px;transition:border-color 0.2s}
+.config-input:focus{border-color:var(--border2)}
+.config-input::placeholder{color:var(--muted)}
+.config-save{width:100%;background:var(--accent);color:#0a0a0a;border:none;border-radius:12px;padding:12px;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px}
+.status-dot.ok{background:var(--accent)}
+.status-dot.err{background:var(--danger)}
+.status-text{font-size:11px;color:var(--muted)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:12px 20px;font-size:13px;z-index:999;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(200,240,96,0.3);color:var(--accent)}
+.toast.error{border-color:rgba(255,107,107,0.3);color:var(--danger)}
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;line-height:1.7}
+.edit-btn{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px 6px;opacity:0.7;flex-shrink:0}
+.edit-btn:hover{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;display:none;align-items:flex-end;justify-content:center;">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:24px;width:100%;max-width:480px;padding-bottom:40px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div style="font-size:16px;font-weight:500;">Edit entry</div>
+      <button onclick="closeEditModal()" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="log-section-label">Item name</div>
+    <input class="note-input" id="edit-item" maxlength="100" placeholder="Item name">
+    <div class="log-section-label">Amount (USD)</div>
+    <input class="note-input" id="edit-cost" type="number" step="0.01" min="0" placeholder="0.00">
+    <div class="log-section-label">Date</div>
+    <input class="note-input" id="edit-date" type="date" style="margin-bottom:24px;">
+    <div style="display:flex;gap:8px;">
+      <button class="save-btn" id="edit-save-btn" onclick="saveEdit()" style="flex:2;">Save changes</button>
+      <button onclick="confirmDelete()" style="flex:1;height:56px;background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);border-radius:16px;color:var(--danger);font-family:var(--sans);font-size:14px;cursor:pointer;">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dash">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Book of <em>Money</em></div>
+      <div class="page-sub" id="dash-month">Loading...</div>
+    </div>
+    <div class="spinner" id="dash-spinner" style="pointer-events:none;"></div>
+  </div>
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">Spent this month</div>
+      <div class="stat-value accent" id="stat-month">—</div>
+      <div class="stat-delta" id="stat-delta">vs last month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This year</div>
+      <div class="stat-value" id="stat-year">—</div>
+      <div class="stat-delta" id="stat-entries">— entries</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Spending by category</div>
+    <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+    <div class="cat-list" id="cat-breakdown"></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Living costs (monthly)</div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Recent entries</div>
+    <div class="entry-list" id="recent-list">
+      <div class="empty-state">Connect Notion in Settings to load data</div>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK LOG -->
+<div class="page" id="page-log">
+  <div class="log-wrap">
+    <div class="page-title" style="margin-bottom:4px;">Quick <em>log</em></div>
+    <div class="page-sub">tap · type · done</div>
+    <div class="amount-display">
+      <div class="amount-label">Amount (USD)</div>
+      <div class="amount-big empty" id="amount-display">0<span class="amount-cursor"></span></div>
+    </div>
+    <div class="log-section-label">Category</div>
+    <div class="cat-grid" id="cat-grid"></div>
+    <div class="log-section-label">Payment method</div>
+    <div class="pay-row" id="pay-row"></div>
+    <div class="log-section-label">Note (optional)</div>
+    <input class="note-input" id="note-input" placeholder="e.g. lunch at Joe's" maxlength="100">
+    <div class="numpad" id="numpad"></div>
+    <button class="save-btn" id="save-btn" disabled><span id="save-label">Enter an amount</span></button>
+  </div>
+</div>
+
+<!-- TRIPS -->
+<div class="page" id="page-trip">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Trip <em>log</em></div>
+      <div class="page-sub">your journeys</div>
+    </div>
+    <button class="save-btn" style="width:auto;padding:0 16px;height:36px;font-size:13px;" onclick="showNewDestination()">+ New trip</button>
+  </div>
+
+  <!-- New destination form -->
+  <div id="new-dest-form" style="display:none;padding:0 24px 24px;">
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;">
+      <div class="log-section-label" style="margin-bottom:8px;">Destination name</div>
+      <input class="note-input" id="dest-name-input" placeholder="e.g. Tokyo, Miami..." maxlength="60" style="margin-bottom:0;">
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="save-btn" style="flex:1;height:44px;font-size:13px;" onclick="createDestination()">Create destination</button>
+        <button onclick="hideNewDestination()" style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:0 16px;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip list -->
+  <div id="trip-list-view">
+    <div class="section">
+      <div id="trip-summary-card"></div>
+      <div id="trip-destinations"><div class="empty-state">No trips yet — create one above</div></div>
+    </div>
+  </div>
+
+  <!-- Active trip view -->
+  <div id="trip-log-view" style="display:none;">
+    <div style="padding:0 24px 16px;display:flex;align-items:center;gap:12px;">
+      <button onclick="backToTrips()" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;padding:0;line-height:1;">←</button>
+      <div>
+        <div style="font-size:20px;font-weight:500;font-family:var(--serif);" id="active-trip-name">Trip</div>
+        <div style="font-size:11px;color:var(--muted);" id="active-trip-stats">0 entries · $0</div>
+      </div>
+    </div>
+    <div style="padding:0 24px;">
+      <div class="amount-display" style="border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px;">
+        <div class="amount-label">Amount (USD)</div>
+        <div class="amount-big empty" id="trip-amount-display">0<span class="amount-cursor"></span></div>
+      </div>
+      <div class="log-section-label">Category</div>
+      <div class="cat-grid" id="trip-cat-grid"></div>
+      <div class="log-section-label">Payment method</div>
+      <div class="pay-row" id="trip-pay-row"></div>
+      <div class="log-section-label">Note (optional)</div>
+      <input class="note-input" id="trip-note-input" placeholder="e.g. ramen dinner" maxlength="100">
+      <div class="numpad" id="trip-numpad" style="margin-bottom:16px;"></div>
+      <button class="save-btn" id="trip-save-btn" disabled style="margin-bottom:24px;"><span id="trip-save-label">Enter an amount</span></button>
+      <div class="section-label" style="margin-bottom:12px;">Expenses on this trip</div>
+      <div class="entry-list" id="trip-entries-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="config-wrap">
+    <div class="page-title" style="margin-bottom:4px;">Settings</div>
+    <div class="page-sub" style="margin-bottom:28px;">Notion connection</div>
+    <div class="config-card">
+      <div class="config-title">Personal Access Token</div>
+      <div class="config-desc">Go to notion.so/developers/tokens, create a new token, then share your Money tracker database with it via the ··· → Connections menu.</div>
+      <input class="config-input" id="notion-token" placeholder="ntn_xxxxxxxxxxxx" type="password">
+      <div class="config-title" style="margin-top:16px;">Money tracker Database ID</div>
+      <div class="config-desc">From your database URL: notion.so/<strong style="color:var(--accent)">DATABASE_ID</strong>?v=…</div>
+      <input class="config-input" id="notion-db" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+      <button class="config-save" id="config-save-btn">Save & test connection</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;padding:0 4px;">
+      <span class="status-dot" id="conn-dot"></span>
+      <span class="status-text" id="conn-text">Not connected</span>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-btn active" id="nav-dash" onclick="switchPage('dash')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-btn" id="nav-log" onclick="switchPage('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Log
+  </button>
+  <button class="nav-btn" id="nav-trip" onclick="switchPage('trip')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+    Trips
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchPage('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+    Settings
+  </button>
+</nav>
+
+<script>
+// ── CONSTANTS ────────────────────────────────────────────────────────────────
+const CATEGORIES = [
+  {name:'Food/drink',icon:'🍜',color:'#f0e060'},
+  {name:'Grocery',icon:'🛒',color:'#c8f060'},
+  {name:'Transport',icon:'🚇',color:'#60d0f0'},
+  {name:'Rent',icon:'🏠',color:'#c060f0'},
+  {name:'Bill',icon:'📋',color:'#f09060'},
+  {name:'Shopping',icon:'🛍️',color:'#f060a0'},
+  {name:'Entertainment',icon:'🎬',color:'#60f0a0'},
+  {name:'Personal care',icon:'✨',color:'#f0c060'},
+  {name:'Education',icon:'📚',color:'#a060f0'},
+  {name:'Expense',icon:'💸',color:'#f06060'},
+  {name:'Furniture',icon:'🪑',color:'#90c090'},
+];
+const TRAVEL_CATEGORIES = [
+  {name:'Food/drink',icon:'🍜',color:'#f0e060'},
+  {name:'Accommodation',icon:'🛏️',color:'#c0a060'},
+  {name:'Transport',icon:'🚇',color:'#60d0f0'},
+  {name:'Shopping',icon:'🛍️',color:'#f060a0'},
+  {name:'Entertainment',icon:'🎬',color:'#60f0a0'},
+  {name:'Expense',icon:'💸',color:'#f06060'},
+];
+const ALL_CATEGORIES = [...CATEGORIES,
+  {name:'Travelling',icon:'✈️',color:'#60a0f0'},
+  {name:'Accommodation',icon:'🛏️',color:'#c0a060'},
+];
+const CAT_COLOR = Object.fromEntries(ALL_CATEGORIES.map(c=>[c.name,c.color]));
+const CAT_ICON  = Object.fromEntries(ALL_CATEGORIES.map(c=>[c.name,c.icon]));
+const PAYMENT_METHODS = ['Bofa Visa卡','Chase debit卡','Bofa debit卡','建行Visa卡','微信/支付宝','现金','Gift card','他人代付'];
+const DEFAULT_PAY = 'Bofa Visa卡';
+const PROXY = 'https://noisy-scene-a4b1.selinazhong2022.workers.dev';
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let amountStr='', selectedCat=null, selectedPay=DEFAULT_PAY;
+let tripAmountStr='', tripSelectedCat=null, tripSelectedPay=DEFAULT_PAY;
+let notionToken=localStorage.getItem('bom_token')||'';
+let notionDb=localStorage.getItem('bom_db')||'';
+let catChart=null, trendChart=null, dashLoading=false;
+let allTrips={};   // {name: {entries:[], notionIds:[]}}
+let activeTrip=null;
+let editingEntry=null;
+
+// ── NAV ──────────────────────────────────────────────────────────────────────
+function switchPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('active');
+  if(id==='dash') loadDashboard();
+  if(id==='trip') renderTripList();
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+type+' show';
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ── NUMPAD ───────────────────────────────────────────────────────────────────
+function buildNumpad(padId,pressHandler){
+  const pad=document.getElementById(padId);
+  const keys=['1','2','3','4','5','6','7','8','9','.','0','⌫'];
+  pad.innerHTML=keys.map(k=>
+    `<button class="num-btn ${k==='⌫'?'del':''}" onclick="${pressHandler}('${k}')">${k}</button>`
+  ).join('');
+}
+
+function numPress(k){
+  if(k==='⌫'){amountStr=amountStr.slice(0,-1);}
+  else if(k==='.'){if(!amountStr.includes('.'))amountStr+=amountStr?'.':'0.';}
+  else{
+    const[int='',dec='']=amountStr.split('.');
+    if(amountStr.includes('.')&&dec.length>=2)return;
+    if(!amountStr.includes('.')&&int.length>=6)return;
+    amountStr+=k;
+  }
+  updateAmountDisplay();
+}
+function tripNumPress(k){
+  if(k==='⌫'){tripAmountStr=tripAmountStr.slice(0,-1);}
+  else if(k==='.'){if(!tripAmountStr.includes('.'))tripAmountStr+=tripAmountStr?'.':'0.';}
+  else{
+    const[int='',dec='']=tripAmountStr.split('.');
+    if(tripAmountStr.includes('.')&&dec.length>=2)return;
+    if(!tripAmountStr.includes('.')&&int.length>=6)return;
+    tripAmountStr+=k;
+  }
+  updateTripAmountDisplay();
+}
+
+function updateAmountDisplay(){
+  const el=document.getElementById('amount-display');
+  if(!amountStr||amountStr==='0'){el.className='amount-big empty';el.innerHTML='0<span class="amount-cursor"></span>';}
+  else{el.className='amount-big';el.innerHTML='$'+amountStr+'<span class="amount-cursor"></span>';}
+  updateSaveBtn();
+}
+function updateTripAmountDisplay(){
+  const el=document.getElementById('trip-amount-display');
+  if(!tripAmountStr||tripAmountStr==='0'){el.className='amount-big empty';el.innerHTML='0<span class="amount-cursor"></span>';}
+  else{el.className='amount-big';el.innerHTML='$'+tripAmountStr+'<span class="amount-cursor"></span>';}
+  updateTripSaveBtn();
+}
+
+// ── CATEGORY GRIDS ───────────────────────────────────────────────────────────
+function buildCatGrid(){
+  document.getElementById('cat-grid').innerHTML=CATEGORIES.map((c,i)=>
+    `<button class="cat-btn" onclick="selectCat(${i})" id="cat-${i}">
+      <span class="cat-btn-icon">${c.icon}</span>
+      <span class="cat-btn-label">${c.name}</span>
+    </button>`).join('');
+}
+function buildTripCatGrid(){
+  document.getElementById('trip-cat-grid').innerHTML=TRAVEL_CATEGORIES.map((c,i)=>
+    `<button class="cat-btn" onclick="selectTripCat(${i})" id="tcat-${i}">
+      <span class="cat-btn-icon">${c.icon}</span>
+      <span class="cat-btn-label">${c.name}</span>
+    </button>`).join('');
+}
+function selectCat(i){
+  document.querySelectorAll('#cat-grid .cat-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('cat-'+i).classList.add('selected');
+  selectedCat=CATEGORIES[i].name; updateSaveBtn();
+}
+function selectTripCat(i){
+  document.querySelectorAll('#trip-cat-grid .cat-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('tcat-'+i).classList.add('selected');
+  tripSelectedCat=TRAVEL_CATEGORIES[i].name; updateTripSaveBtn();
+}
+
+// ── PAYMENT ROWS ─────────────────────────────────────────────────────────────
+function buildPayRow(rowId,defaultPay,handler){
+  document.getElementById(rowId).innerHTML=PAYMENT_METHODS.map(p=>
+    `<button class="pay-btn ${p===defaultPay?'selected':''}" onclick="${handler}(this,'${p}')">${p}</button>`
+  ).join('');
+}
+function selectPay(el,p){
+  document.querySelectorAll('#pay-row .pay-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected'); selectedPay=p;
+}
+function selectTripPay(el,p){
+  document.querySelectorAll('#trip-pay-row .pay-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected'); tripSelectedPay=p;
+}
+
+// ── SAVE BUTTONS ─────────────────────────────────────────────────────────────
+function updateSaveBtn(){
+  const btn=document.getElementById('save-btn'),lbl=document.getElementById('save-label');
+  const amt=parseFloat(amountStr);
+  if(!amt||amt<=0){btn.disabled=true;lbl.textContent='Enter an amount';return;}
+  if(!selectedCat){btn.disabled=true;lbl.textContent='Pick a category';return;}
+  btn.disabled=false;lbl.textContent=`Log $${amt.toFixed(2)} · ${selectedCat}`;
+}
+function updateTripSaveBtn(){
+  const btn=document.getElementById('trip-save-btn'),lbl=document.getElementById('trip-save-label');
+  const amt=parseFloat(tripAmountStr);
+  if(!amt||amt<=0){btn.disabled=true;lbl.textContent='Enter an amount';return;}
+  if(!tripSelectedCat){btn.disabled=true;lbl.textContent='Pick a category';return;}
+  btn.disabled=false;lbl.textContent=`Log $${amt.toFixed(2)} · ${tripSelectedCat}`;
+}
+
+// ── NOTION API ────────────────────────────────────────────────────────────────
+async function notionDirect(path,method='GET',body=null){
+  const opts={method,headers:{'Authorization':'Bearer '+notionToken,'Notion-Version':'2022-06-28','Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  const r=await fetch(PROXY+path,opts);
+  const txt=await r.text();
+  let json;
+  try{json=JSON.parse(txt);}catch(e){throw new Error('Bad response: '+txt.slice(0,80));}
+  if(json.object==='error')throw new Error('Notion '+json.status+': '+(json.message||''));
+  return json;
+}
+async function queryAll(sorts=null){
+  let all=[],cursor=null;
+  while(true){
+    const body={page_size:100};
+    if(sorts)body.sorts=sorts;
+    if(cursor)body.start_cursor=cursor;
+    const data=await notionDirect('/databases/'+notionDb+'/query','POST',body);
+    all=all.concat(data.results||[]);
+    if(!data.has_more)break;
+    cursor=data.next_cursor;
+  }
+  return all;
+}
+
+// ── GET PROP ─────────────────────────────────────────────────────────────────
+function getProp(page,key){
+  const p=page.properties?.[key];
+  if(!p)return null;
+  if(p.type==='number')return p.number;
+  if(p.type==='date')return p.date?.start;
+  if(p.type==='multi_select')return p.multi_select?.map(s=>s.name)||[];
+  if(p.type==='title')return p.title?.[0]?.plain_text||'';
+  if(p.type==='rich_text')return p.rich_text?.[0]?.plain_text||'';
+  return null;
+}
+function isTravel(cats){return cats.includes('Travelling')||cats.includes('Accommodation');}
+
+// ── SAVE ENTRY (quick log) ────────────────────────────────────────────────────
+document.getElementById('save-btn').onclick=async function(){
+  if(!notionToken||!notionDb){toast('Connect Notion first in Settings','error');return;}
+  const amt=parseFloat(amountStr);
+  const note=document.getElementById('note-input').value.trim();
+  const today=new Date().toISOString().split('T')[0];
+  this.disabled=true;
+  document.getElementById('save-label').innerHTML='<span class="spinner"></span>';
+  try{
+    await notionDirect('/pages','POST',{
+      parent:{database_id:notionDb},
+      properties:{
+        'Item':{title:[{text:{content:note||selectedCat}}]},
+        'Cost':{number:amt},
+        'Category':{multi_select:[{name:selectedCat}]},
+        'Payment method':{multi_select:[{name:selectedPay}]},
+        'Date':{date:{start:today}},
+        ...(note?{'p.s.':{rich_text:[{text:{content:note}}]}}:{})
+      }
+    });
+    toast(`✓ $${amt.toFixed(2)} logged`);
+    amountStr=''; selectedCat=null;
+    document.getElementById('note-input').value='';
+    document.querySelectorAll('#cat-grid .cat-btn').forEach(b=>b.classList.remove('selected'));
+    updateAmountDisplay(); updateSaveBtn();
+  }catch(e){toast('Failed: '+e.message,'error');}
+  this.disabled=false;
+  document.getElementById('save-label').textContent=`Log — pick category`;
+};
+
+// ── SAVE TRIP ENTRY ───────────────────────────────────────────────────────────
+document.getElementById('trip-save-btn').onclick=async function(){
+  if(!notionToken||!notionDb){toast('Connect Notion first in Settings','error');return;}
+  const amt=parseFloat(tripAmountStr);
+  const note=document.getElementById('trip-note-input').value.trim();
+  const today=new Date().toISOString().split('T')[0];
+  this.disabled=true;
+  document.getElementById('trip-save-label').innerHTML='<span class="spinner"></span>';
+  const cats=tripSelectedCat==='Accommodation'?['Accommodation','Travelling']:[tripSelectedCat,'Travelling'];
+  try{
+    const page=await notionDirect('/pages','POST',{
+      parent:{database_id:notionDb},
+      properties:{
+        'Item':{title:[{text:{content:note||(activeTrip.name+' · '+tripSelectedCat)}}]},
+        'Cost':{number:amt},
+        'Category':{multi_select:cats.map(n=>({name:n}))},
+        'Payment method':{multi_select:[{name:tripSelectedPay}]},
+        'Date':{date:{start:today}},
+        ...(note?{'p.s.':{rich_text:[{text:{content:note}}]}}:{})
+      }
+    });
+    const entry={item:note||tripSelectedCat,cost:amt,cats,date:today,pageId:page.id};
+    activeTrip.entries.push(entry);
+    saveTrips();
+    toast(`✓ $${amt.toFixed(2)} logged to ${activeTrip.name}`);
+    tripAmountStr=''; tripSelectedCat=null;
+    document.getElementById('trip-note-input').value='';
+    document.querySelectorAll('#trip-cat-grid .cat-btn').forEach(b=>b.classList.remove('selected'));
+    updateTripAmountDisplay(); updateTripSaveBtn();
+    renderActiveTripEntries();
+  }catch(e){toast('Failed: '+e.message,'error');}
+  this.disabled=false;
+  document.getElementById('trip-save-label').textContent='Enter an amount';
+};
+
+// ── SETTINGS ─────────────────────────────────────────────────────────────────
+document.getElementById('config-save-btn').onclick=async function(){
+  const token=document.getElementById('notion-token').value.trim();
+  const db=document.getElementById('notion-db').value.trim().replace(/-/g,'');
+  if(!token||!db){toast('Fill in both fields','error');return;}
+  notionToken=token; notionDb=db;
+  this.textContent='Testing...';
+  try{
+    await notionDirect('/databases/'+db);
+    localStorage.setItem('bom_token',token);
+    localStorage.setItem('bom_db',db);
+    setConn(true);
+    toast('Connected!');
+    setTimeout(()=>switchPage('dash'),1000);
+  }catch(e){setConn(false,e.message.slice(0,80));toast('Failed: '+e.message.slice(0,50),'error');}
+  this.textContent='Save & test connection';
+};
+function setConn(ok,msg=''){
+  document.getElementById('conn-dot').className='status-dot '+(ok?'ok':'err');
+  document.getElementById('conn-text').textContent=ok?'Connected to Notion ✓':(msg||'Not connected');
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+async function loadDashboard(){
+  if(dashLoading)return;
+  if(!notionToken||!notionDb){
+    document.getElementById('dash-month').textContent='Not connected — go to Settings';
+    document.getElementById('dash-spinner').style.display='none';
+    return;
+  }
+  dashLoading=true;
+  document.getElementById('dash-spinner').style.display='inline-block';
+  const now=new Date();
+  document.getElementById('dash-month').textContent=now.toLocaleString('default',{month:'long',year:'numeric'});
+  try{
+    const pages=await queryAll([{property:'Date',direction:'descending'}]);
+    renderDashboard(pages,now);
+    await mergeTravelFromNotion(pages);
+  }catch(e){
+    document.getElementById('dash-month').textContent='Error: '+e.message.slice(0,60);
+  }finally{
+    dashLoading=false;
+    document.getElementById('dash-spinner').style.display='none';
+  }
+}
+
+function renderDashboard(pages,now){
+  const thisMonth=now.getMonth(),thisYear=now.getFullYear();
+  const lastMonth=thisMonth===0?11:thisMonth-1;
+  const lastMonthYear=thisMonth===0?thisYear-1:thisYear;
+  let monthTotal=0,lastMonthTotal=0,yearTotal=0;
+  const catTotals={},monthlyTotals={},recentEntries=[];
+
+  for(const p of pages){
+    const cost=getProp(p,'Cost')||0;
+    const dateStr=getProp(p,'Date');
+    const cats=getProp(p,'Category')||[];
+    const item=getProp(p,'Item')||'—';
+    const pay=(getProp(p,'Payment method')||[])[0]||'—';
+    const pageId=p.id;
+    if(!dateStr)continue;
+    const d=new Date(dateStr),dm=d.getMonth(),dy=d.getFullYear();
+    if(isTravel(cats))continue; // travel excluded from main stats
+
+    if(dy===thisYear){
+      yearTotal+=cost;
+      const isLiving=!cats.some(c=>c==='Education'||c==='Expense');
+      if(isLiving){const mk=dy+'-'+String(dm+1).padStart(2,'0');monthlyTotals[mk]=(monthlyTotals[mk]||0)+cost;}
+    }
+    if(dy===thisYear&&dm===thisMonth){monthTotal+=cost;for(const cat of cats)catTotals[cat]=(catTotals[cat]||0)+cost;}
+    if(dy===lastMonthYear&&dm===lastMonth)lastMonthTotal+=cost;
+    if(recentEntries.length<10)recentEntries.push({item,cost,cats,pay,date:dateStr,pageId});
+  }
+
+  document.getElementById('stat-month').textContent='$'+monthTotal.toFixed(0);
+  document.getElementById('stat-year').textContent='$'+yearTotal.toFixed(0);
+  const delta=monthTotal-lastMonthTotal;
+  document.getElementById('stat-delta').textContent=(delta>=0?'+':'')+'$'+delta.toFixed(0)+' vs last month';
+  document.getElementById('stat-entries').textContent=pages.length+' entries total';
+  renderCatChart(catTotals);
+  renderTrendChart(monthlyTotals,now);
+  renderRecent(recentEntries);
+}
+
+function renderCatChart(catTotals){
+  const sorted=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=sorted[0]?.[1]||1;
+  const ctx=document.getElementById('catChart').getContext('2d');
+  if(catChart)catChart.destroy();
+  catChart=new Chart(ctx,{type:'doughnut',data:{labels:sorted.map(([k])=>k),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:sorted.map(([k])=>CAT_COLOR[k]||'#888'),borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.toFixed(0)}}}}});
+  const list=document.getElementById('cat-breakdown');
+  list.innerHTML=sorted.map(([name,amt])=>{
+    const pct=Math.round(amt/max*100);
+    return`<div class="cat-row"><span style="font-size:14px">${CAT_ICON[name]||'•'}</span><span class="cat-name">${name}</span><div class="cat-bar-wrap"><div class="cat-bar" style="width:${pct}%;background:${CAT_COLOR[name]||'#888'}"></div></div><span class="cat-amount">$${amt.toFixed(0)}</span></div>`;
+  }).join('');
+  if(!sorted.length)list.innerHTML='<div class="empty-state">No data for this month</div>';
+}
+
+function renderTrendChart(monthlyTotals,now){
+  const labels=[],values=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    labels.push(d.toLocaleString('default',{month:'short'}));
+    values.push(monthlyTotals[k]||0);
+  }
+  const ctx=document.getElementById('trendChart').getContext('2d');
+  if(trendChart)trendChart.destroy();
+  trendChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data:values,backgroundColor:values.map((_,i)=>i===values.length-1?'#c8f060':'rgba(200,240,96,0.25)'),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.y.toFixed(0)}}},scales:{x:{grid:{display:false},ticks:{color:'#6b6860',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6b6860',font:{size:11},callback:v=>'$'+v}}}}});
+}
+
+function renderRecent(entries){
+  const list=document.getElementById('recent-list');
+  if(!entries.length){list.innerHTML='<div class="empty-state">No entries found</div>';return;}
+  list.innerHTML=entries.map((e,i)=>{
+    const cat=e.cats[0]||'Expense';
+    const dateStr=e.date?new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+    const editBtn=e.pageId?`<button class="edit-btn" onclick='openEditModal(${JSON.stringify(e)})' title="Edit">✏️</button>`:'';
+    return`<div class="entry" style="animation-delay:${i*0.04}s">
+      <div class="entry-cat-dot" style="background:${CAT_COLOR[cat]||'#888'}22;">${CAT_ICON[cat]||'💸'}</div>
+      <div class="entry-info"><div class="entry-name">${e.item}</div><div class="entry-meta">${cat} · ${dateStr}</div></div>
+      <div style="display:flex;align-items:center;gap:4px;"><div class="entry-amount">$${e.cost.toFixed(2)}</div>${editBtn}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── EDIT / DELETE ─────────────────────────────────────────────────────────────
+function openEditModal(entry){
+  editingEntry=typeof entry==='string'?JSON.parse(entry):entry;
+  document.getElementById('edit-item').value=editingEntry.item||'';
+  document.getElementById('edit-cost').value=editingEntry.cost||'';
+  document.getElementById('edit-date').value=editingEntry.date||'';
+  document.getElementById('edit-modal').style.display='flex';
+}
+function closeEditModal(){
+  document.getElementById('edit-modal').style.display='none';
+  editingEntry=null;
+}
+document.getElementById('edit-modal').addEventListener('click',function(e){if(e.target===this)closeEditModal();});
+
+async function saveEdit(){
+  if(!editingEntry?.pageId)return;
+  const item=document.getElementById('edit-item').value.trim();
+  const cost=parseFloat(document.getElementById('edit-cost').value);
+  const date=document.getElementById('edit-date').value;
+  if(!item||!cost||!date){toast('Fill in all fields','error');return;}
+  const btn=document.getElementById('edit-save-btn');
+  btn.innerHTML='<span class="spinner"></span>';
+  try{
+    await notionDirect('/pages/'+editingEntry.pageId,'PATCH',{
+      properties:{
+        'Item':{title:[{text:{content:item}}]},
+        'Cost':{number:cost},
+        'Date':{date:{start:date}},
+      }
+    });
+    toast('✓ Entry updated');
+    closeEditModal();
+    dashLoading=false;
+    loadDashboard();
+  }catch(e){toast('Failed: '+e.message,'error');}
+  btn.textContent='Save changes';
+}
+
+async function confirmDelete(){
+  if(!editingEntry?.pageId)return;
+  if(!confirm('Delete this entry from Notion?'))return;
+  try{
+    await notionDirect('/pages/'+editingEntry.pageId,'PATCH',{archived:true});
+    toast('✓ Deleted');
+    closeEditModal();
+    dashLoading=false;
+    loadDashboard();
+  }catch(e){toast('Failed: '+e.message,'error');}
+}
+
+// ── TRIPS ─────────────────────────────────────────────────────────────────────
+function saveTrips(){localStorage.setItem('bom_trips',JSON.stringify(allTrips));}
+function loadTrips(){
+  try{const s=localStorage.getItem('bom_trips');if(s)allTrips=JSON.parse(s);}
+  catch(e){allTrips={};}
+}
+
+// Read Trips DB to get {pageId -> destinationName}, then group Money tracker
+// travel entries by their Travelling relation field. Rebuild allTrips fresh each load.
+async function mergeTravelFromNotion(pages){
+  const TRIPS_DB = '3134f225963780f483aff298e68ef68f';
+
+  // Step 1: fetch all destination pages from Trips DB → build id->name map
+  const tripNameMap = {}; // normalised pageId (no dashes) -> destination name
+  try {
+    let cursor = null;
+    while(true){
+      const body = {page_size:100};
+      if(cursor) body.start_cursor = cursor;
+      const data = await notionDirect('/databases/'+TRIPS_DB+'/query','POST',body);
+      for(const p of (data.results||[])){
+        const name = p.properties?.Destination?.title?.[0]?.plain_text;
+        if(name) tripNameMap[p.id.replace(/-/g,'')] = name;
+      }
+      if(!data.has_more) break;
+      cursor = data.next_cursor;
+    }
+    console.log('Trip destinations found:', Object.values(tripNameMap));
+  } catch(e){
+    console.warn('Could not fetch Trips DB (may not be shared):', e.message);
+  }
+
+  // Step 2: rebuild allTrips from Notion data (keep manually-created empty trips)
+  // First, preserve any trips that were manually created but have no Notion entries
+  const manualTrips = {};
+  for(const [name, trip] of Object.entries(allTrips)){
+    if(trip.entries.length === 0) manualTrips[name] = trip; // keep empty shells
+  }
+  allTrips = {...manualTrips};
+
+  // Step 3: group travel entries by their Travelling relation → destination name
+  const unlinked = [];
+  for(const p of pages){
+    const cats = getProp(p,'Category')||[];
+    if(!isTravel(cats)) continue;
+
+    const entry = {
+      item: getProp(p,'Item')||'—',
+      cost: getProp(p,'Cost')||0,
+      cats,
+      date: getProp(p,'Date')||'',
+      pageId: p.id,
+    };
+
+    // Read the Travelling relation array on this expense
+    const travelRel = p.properties?.Travelling?.relation || [];
+    let destName = null;
+    for(const rel of travelRel){
+      const relId = rel.id.replace(/-/g,'');
+      if(tripNameMap[relId]){ destName = tripNameMap[relId]; break; }
+    }
+
+    if(destName){
+      if(!allTrips[destName]) allTrips[destName] = {entries:[]};
+      allTrips[destName].entries.push(entry);
+    } else {
+      unlinked.push(entry);
+    }
+  }
+
+  // Step 4: date-cluster any unlinked entries as fallback
+  unlinked.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const clusters = [];
+  for(const e of unlinked){
+    let placed = false;
+    for(const cl of clusters){
+      const gap = Math.abs(new Date(e.date)-new Date(cl.lastDate))/(1000*60*60*24);
+      if(gap<=10){ cl.entries.push(e); cl.lastDate=e.date; placed=true; break; }
+    }
+    if(!placed) clusters.push({entries:[e], firstDate:e.date, lastDate:e.date});
+  }
+  for(const cl of clusters){
+    const key = 'Trip '+new Date(cl.firstDate).toLocaleString('default',{month:'short',year:'numeric'});
+    if(!allTrips[key]) allTrips[key] = {entries:[]};
+    for(const e of cl.entries) allTrips[key].entries.push(e);
+  }
+
+  saveTrips();
+  renderTripList();
+}
+
+function showNewDestination(){
+  document.getElementById('new-dest-form').style.display='block';
+  setTimeout(()=>document.getElementById('dest-name-input').focus(),100);
+}
+function hideNewDestination(){
+  document.getElementById('new-dest-form').style.display='none';
+  document.getElementById('dest-name-input').value='';
+}
+function createDestination(){
+  const name=document.getElementById('dest-name-input').value.trim();
+  if(!name){toast('Enter a destination name','error');return;}
+  if(!allTrips[name])allTrips[name]={entries:[]};
+  saveTrips();
+  hideNewDestination();
+  openTrip(name);
+}
+
+function openTrip(name){
+  activeTrip={name,entries:allTrips[name].entries};
+  document.getElementById('active-trip-name').textContent=name;
+  document.getElementById('trip-list-view').style.display='none';
+  document.getElementById('trip-log-view').style.display='block';
+  document.getElementById('new-dest-form').style.display='none';
+  renderActiveTripEntries();
+  updateActiveTripStats();
+}
+function backToTrips(){
+  activeTrip=null;
+  document.getElementById('trip-list-view').style.display='block';
+  document.getElementById('trip-log-view').style.display='none';
+  renderTripList();
+}
+function updateActiveTripStats(){
+  if(!activeTrip)return;
+  const total=activeTrip.entries.reduce((s,e)=>s+e.cost,0);
+  document.getElementById('active-trip-stats').textContent=
+    `${activeTrip.entries.length} expenses · $${total.toFixed(0)}`;
+}
+
+function renderActiveTripEntries(){
+  updateActiveTripStats();
+  const list=document.getElementById('trip-entries-list');
+  const entries=[...activeTrip.entries].reverse();
+  if(!entries.length){list.innerHTML='<div class="empty-state" style="padding:20px 0;">No expenses yet</div>';return;}
+  list.innerHTML=entries.map((e,i)=>{
+    const cat=e.cats[0]||'Expense';
+    const dateStr=e.date?new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+    return`<div class="entry" style="animation-delay:${i*0.03}s">
+      <div class="entry-cat-dot" style="background:${CAT_COLOR[cat]||'#888'}22;">${CAT_ICON[cat]||'💸'}</div>
+      <div class="entry-info"><div class="entry-name">${e.item}</div><div class="entry-meta">${cat} · ${dateStr}</div></div>
+      <div class="entry-amount">$${e.cost.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTripList(){
+  const dest=document.getElementById('trip-destinations');
+  const summaryEl=document.getElementById('trip-summary-card');
+  const names=Object.keys(allTrips);
+
+  if(!names.length){
+    summaryEl.innerHTML='';
+    dest.innerHTML='<div class="empty-state">No trips yet — create one above</div>';
+    return;
+  }
+
+  // Summary card
+  const allEntries=names.flatMap(n=>allTrips[n].entries);
+  const grandTotal=allEntries.reduce((s,e)=>s+e.cost,0);
+  summaryEl.innerHTML=`
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;">
+      <div class="stat-label">All trips total</div>
+      <div style="font-family:var(--mono);font-size:28px;font-weight:500;color:var(--accent2);">$${grandTotal.toFixed(0)}</div>
+      <div class="stat-delta">${names.length} trip${names.length!==1?'s':''} · ${allEntries.length} expenses</div>
+    </div>`;
+
+  // Trip cards
+  dest.innerHTML=names.map(name=>{
+    const entries=allTrips[name].entries;
+    const total=entries.reduce((s,e)=>s+e.cost,0);
+    const dates=entries.map(e=>e.date).filter(Boolean).sort();
+    let dateRange='No dates';
+    if(dates.length){
+      const s=new Date(dates[0]).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      const en=new Date(dates[dates.length-1]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      dateRange=dates[0]===dates[dates.length-1]?s:s+' – '+en;
+    }
+    const safe=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    return`<div class="entry" style="cursor:pointer;margin-bottom:8px;" onclick="openTrip('${safe}')">
+      <div class="entry-cat-dot" style="background:rgba(240,224,96,0.12);font-size:18px;">✈️</div>
+      <div class="entry-info">
+        <div class="entry-name" style="font-size:15px;">${name}</div>
+        <div class="entry-meta">${dateRange}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--mono);font-size:15px;color:var(--accent2);">$${total.toFixed(0)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${entries.length} expense${entries.length!==1?'s':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+buildNumpad('numpad','numPress');
+buildNumpad('trip-numpad','tripNumPress');
+buildCatGrid();
+buildTripCatGrid();
+buildPayRow('pay-row',DEFAULT_PAY,'selectPay');
+buildPayRow('trip-pay-row',DEFAULT_PAY,'selectTripPay');
+loadTrips();
+renderTripList();
+
+if(notionToken)document.getElementById('notion-token').value='••••••••••';
+if(notionDb)document.getElementById('notion-db').value=notionDb;
+if(notionToken&&notionDb){setConn(true);loadDashboard();}
+</script>
+</body>
+</html>
